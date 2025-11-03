@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel de Lançamento</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="container">
+
+        <div id="input-screen" class="screen">
+            <label for="target-input-field" class="target-label">DEFINIR COORDENADAS DO ALVO:</label>
+            <input type="text" id="target-input-field" class="target-input" placeholder="Digite o nome do alvo...">
+            <button id="confirm-target-button" class="confirm-button">Confirmar Alvo</button>
+        </div>
+
+        <div id="launch-screen" class="screen">
+            <div class="target-location">
+                ALVO: <span id="display-target-name"></span>
+            </div>
+            
+            <button class="launch-button">
+                Iniciar Lançamento
+            </button>
+        </div>
+
+    </div>
+
+    <div id="explosion-overlay">
+        <div id="explosion-text">BUMM!!!</div>
+    </div>
+
+
+    <script>
+        // --- Seleção de Elementos ---
+        const inputScreen = document.getElementById('input-screen');
+        const launchScreen = document.getElementById('launch-screen');
+        const confirmButton = document.getElementById('confirm-target-button');
+        const targetInput = document.getElementById('target-input-field');
+        const displayName = document.getElementById('display-target-name');
+        const launchButton = document.querySelector('.launch-button');
+        const explosionOverlay = document.getElementById('explosion-overlay');
+
+        
+        // --- LÓGICA 1: Confirmar o Alvo ---
+        confirmButton.addEventListener('click', () => {
+            const targetName = targetInput.value;
+
+            if (targetName.trim() === "") {
+                targetInput.style.borderColor = "red";
+                targetInput.placeholder = "Por favor, insira um alvo!";
+            } else {
+                targetInput.style.borderColor = ""; // Reseta a borda
+                displayName.textContent = targetName.toUpperCase();
+                
+                // <<< MODIFICAÇÃO CHAVE AQUI >>>
+                // Envia o nome do alvo para o ESP32
+                console.log('Enviando alvo para o ESP32:', targetName);
+                fetch('/set-target?target=' + encodeURIComponent(targetName))
+                    .then(response => response.text())
+                    .then(data => console.log('Resposta do ESP32:', data))
+                    .catch(error => console.error('Erro ao contatar ESP32:', error));
+                // <<< FIM DA MODIFICAÇÃO >>>
+
+                inputScreen.style.display = 'none';
+                launchScreen.style.display = 'flex';
+            }
+        });
+
+        
+        // --- LÓGICA 2: Iniciar Lançamento (MODIFICADA) ---
+        launchButton.addEventListener('click', () => {
+            launchButton.disabled = true;
+            launchButton.textContent = "LANÇADO";
+            setTimeout(triggerExplosion, 500); 
+        });
+
+        // --- LÓGICA 3: Acionar a Explosão (MODIFICADA) ---
+        function triggerExplosion() {
+            launchScreen.style.display = 'none';
+            explosionOverlay.classList.add('active');
+            soltarExplosivos(); 
+            setInterval(soltarExplosivos, 2000); // 2000ms = 2s
+        }
+
+        // --- LÓGICA 4: Função para soltar os emojis ---
+        function soltarExplosivos() {
+            const emotes = ['💣', '🚀', '🔥', '💥', '☄️', '🧨', '⚡'];
+            
+            for (let i = 0; i < 25; i++) { 
+                const emoji = document.createElement('div');
+                emoji.classList.add('emoji');
+                emoji.textContent = emotes[Math.floor(Math.random() * emotes.length)];
+                
+                emoji.style.left = Math.random() * window.innerWidth + 'px';
+                emoji.style.animationDuration = (1.8 + Math.random() * 1.2) + 's';
+                emoji.style.fontSize = (2 + Math.random() * 2) + 'rem';
+                document.body.appendChild(emoji);
+                setTimeout(() => emoji.remove(), 3000);
+            }
+        }
+    </script>
+
+</body>
+</html>
